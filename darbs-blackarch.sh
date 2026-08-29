@@ -31,6 +31,12 @@ exec > >(tee -a "$LOGFILE") 2>&1
 DOTFILES_REPO="https://github.com/CyberDiary2/dotfiles"
 DOT_DIR="$HOME/.dotfiles"
 
+# INSTALL_ALL_BLACKARCH=1 installs the ENTIRE `blackarch` package group
+# (~2800+ tools, tens of GB) on top of the curated list below. Off by default
+# because it is huge, slow, and some packages conflict or fail to build.
+#   Run with:  INSTALL_ALL_BLACKARCH=1 ./darbs-blackarch.sh
+INSTALL_ALL_BLACKARCH="${INSTALL_ALL_BLACKARCH:-0}"
+
 # -----------------------------
 # COLORS
 # -----------------------------
@@ -292,146 +298,19 @@ sudo systemctl enable cups
 sudo systemctl enable tlp
 
 # -----------------------------
-# BUG BOUNTY + SECURITY TOOLS
+# SECURITY TOOLS + KALI-STYLE MENU (separate script)
 # -----------------------------
-log "Installing bug bounty and security tools..."
-# BlackArch repo has most of these natively, so pacman_install is preferred
-pacman_install \
-    nmap \
-    sqlmap \
-    nikto \
-    gobuster \
-    ffuf \
-    amass \
-    whatweb \
-    dirsearch \
-    wfuzz \
-    tcpdump \
-    wireshark-qt \
-    hydra \
-    masscan \
-    openbsd-netcat \
-    chromium \
-    john \
-    hashcat \
-    mitmproxy \
-    zaproxy \
-    theharvester \
-    recon-ng \
-    responder \
-    impacket \
-    seclists \
-    commix \
-    enum4linux-ng \
-    massdns \
-    aircrack-ng \
-    ettercap \
-    kismet \
-    binwalk \
-    macchanger \
-    exploitdb \
-    dnsenum \
-    cewl \
-    wifite \
-    reaver \
-    foremost \
-    socat \
-    burpsuite \
-    metasploit \
-    maltego \
-    bloodhound \
-    bettercap \
-    autopsy \
-    volatility3 \
-    frida \
-    objection \
-    crackmapexec \
-    wpscan \
-    feroxbuster \
-    arjun \
-    sublist3r \
-    trufflehog \
-    gitleaks \
-    sherlock \
-    nuclei-templates \
-    proxychains-ng \
-    android-tools \
-    semgrep \
-    apktool \
-    jadx \
-    beef-xss \
-    ghidra \
-    medusa \
-    patator \
-    subjack \
-    eyewitness \
-    nuclei
-
-# -----------------------------
-# MORE BLACKARCH TOOLS
-# extra coverage: OSINT, AD/post-exploitation, wireless, forensics, MITM
-# -----------------------------
-log "Installing additional BlackArch tools..."
-pacman_install \
-    spiderfoot \
-    sn0int \
-    fierce \
-    dnsrecon \
-    netdiscover \
-    arp-scan \
-    nbtscan \
-    onesixtyone \
-    snmpcheck \
-    fping \
-    maigret \
-    dirb \
-    wafw00f \
-    joomscan \
-    droopescan \
-    cmseek \
-    xsser \
-    dotdotpwn \
-    skipfish \
-    sslscan \
-    sslyze \
-    testssl.sh \
-    routersploit \
-    evil-winrm \
-    kerbrute \
-    certipy \
-    powersploit \
-    nishang \
-    smbmap \
-    ldapdomaindump \
-    chisel \
-    pwncat \
-    crunch \
-    hashid \
-    hash-identifier \
-    ncrack \
-    cupp \
-    wordlists \
-    hcxtools \
-    hcxdumptool \
-    pixiewps \
-    mdk4 \
-    bully \
-    radare2 \
-    steghide \
-    perl-image-exiftool \
-    sleuthkit \
-    testdisk \
-    bulk-extractor \
-    yara \
-    dex2jar \
-    pdfid \
-    scapy \
-    dsniff
-
-# AUR-only security tools
-yay_install \
-    scout-suite \
-    aws-cli-v2
+# Tool install and the categorized menu now live in darbs-blackarch-tools.sh so
+# they can be run/updated on their own. DARBS_PARENT tells it not to start a
+# second log (this script already tees stdout), and INSTALL_ALL_BLACKARCH passes
+# through so the flag still works from the main entry point.
+log "Running darbs-blackarch-tools.sh (security tools + menu)..."
+if [ -f "$SCRIPT_DIR/darbs-blackarch-tools.sh" ]; then
+    DARBS_PARENT=1 INSTALL_ALL_BLACKARCH="$INSTALL_ALL_BLACKARCH" \
+        bash "$SCRIPT_DIR/darbs-blackarch-tools.sh"
+else
+    log "WARNING: darbs-blackarch-tools.sh not found next to this script; skipping tools + menu."
+fi
 
 # -----------------------------
 # INSTALL GO
@@ -1005,199 +884,11 @@ echo ""
 fi  # end plymouth skip block
 
 # -----------------------------
-# WHISKER MENU - SECURITY SHORTCUTS
+# SECURITY TOOLS + MENU
 # -----------------------------
-mkdir -p "$HOME/.local/share/applications"
-_sec_count=$(ls "$HOME/.local/share/applications/sec-"*.desktop 2>/dev/null | wc -l)
-if [ "$_sec_count" -ge 75 ]; then
-    log "Security shortcuts already created ($_sec_count found), skipping."
-else
-log "Creating security tool shortcuts for Whisker Menu..."
-
-sec_desktop() {
-    local name="$1" exec="$2" desc="$3" sub="$4"
-    local slug
-    slug="$(echo "$name" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')"
-    cat > "$HOME/.local/share/applications/sec-${slug}.desktop" <<EOF
-[Desktop Entry]
-Version=1.0
-Type=Application
-Name=$name
-Comment=$desc
-Exec=sh -c '$exec; \$SHELL'
-Icon=utilities-terminal
-Terminal=true
-Categories=Security;${sub};
-Keywords=${slug};security;pentest;hacking;
-EOF
-}
-
-# Reconnaissance
-sec_desktop "Amass"          "amass -h"                         "Subdomain enumeration"              "Reconnaissance"
-sec_desktop "Subfinder"      "subfinder -h"                     "Passive subdomain discovery"         "Reconnaissance"
-sec_desktop "Assetfinder"    "assetfinder -h"                   "Find domains and subdomains"         "Reconnaissance"
-sec_desktop "TheHarvester"   "theHarvester -h"                  "Email, subdomain, IP harvester"      "Reconnaissance"
-sec_desktop "Recon-ng"       "recon-ng"                         "Web reconnaissance framework"        "Reconnaissance"
-sec_desktop "Sherlock"       "sherlock -h"                      "Username hunt across social media"   "Reconnaissance"
-sec_desktop "Sublist3r"      "sublist3r -h"                     "Sublist3r subdomain scanner"         "Reconnaissance"
-sec_desktop "Shodan CLI"     "shodan -h"                        "Shodan command-line client"          "Reconnaissance"
-sec_desktop "DNSEnum"        "dnsenum -h"                       "DNS enumeration"                     "Reconnaissance"
-sec_desktop "MassDNS"        "massdns -h"                       "High-performance DNS resolver"       "Reconnaissance"
-sec_desktop "DNSX"           "dnsx -h"                          "Fast DNS toolkit"                    "Reconnaissance"
-sec_desktop "Waybackurls"    "waybackurls -h"                   "Fetch URLs from Wayback Machine"     "Reconnaissance"
-sec_desktop "GAU"            "gau -h"                           "Get all URLs (AlienVault + Wayback)" "Reconnaissance"
-sec_desktop "Httprobe"       "httprobe -h"                      "Probe for live HTTP/S hosts"         "Reconnaissance"
-sec_desktop "Gowitness"      "gowitness -h"                     "Web screenshot utility"              "Reconnaissance"
-sec_desktop "Chaos"          "chaos -h"                         "ProjectDiscovery chaos client"       "Reconnaissance"
-sec_desktop "Shuffledns"     "shuffledns -h"                    "Mass DNS resolver using massdns"     "Reconnaissance"
-
-# Scanning
-sec_desktop "Nmap"           "nmap --help 2>&1 | head -60"      "Network port scanner"                "Scanner"
-sec_desktop "Masscan"        "masscan --help 2>&1 | head -40"   "Mass IP port scanner"                "Scanner"
-sec_desktop "Naabu"          "naabu -h"                         "Fast port scanner"                   "Scanner"
-sec_desktop "Smap"           "smap -h"                          "Shodan-powered port scanner"         "Scanner"
-sec_desktop "Whatweb"        "whatweb -h"                       "Web technology fingerprinter"        "Scanner"
-sec_desktop "Nuclei"         "nuclei -h"                        "Template-based vulnerability scanner" "Scanner"
-sec_desktop "Nikto"          "nikto -h"                         "Web server vulnerability scanner"    "Scanner"
-
-# Web Application
-sec_desktop "Gobuster"       "gobuster -h"                      "Directory/DNS brute-forcer"          "WebApp"
-sec_desktop "FFuf"           "ffuf -h"                          "Web fuzzer"                          "WebApp"
-sec_desktop "Feroxbuster"    "feroxbuster -h"                   "Recursive content discovery"         "WebApp"
-sec_desktop "Wfuzz"          "wfuzz -h"                         "Web application fuzzer"              "WebApp"
-sec_desktop "Dirsearch"      "dirsearch -h"                     "Web path scanner"                    "WebApp"
-sec_desktop "SQLMap"         "sqlmap -h"                        "SQL injection tool"                  "WebApp"
-sec_desktop "WPScan"         "wpscan -h"                        "WordPress vulnerability scanner"     "WebApp"
-sec_desktop "Commix"         "commix -h"                        "Command injection exploiter"         "WebApp"
-sec_desktop "Arjun"          "arjun -h"                         "HTTP parameter discovery"            "WebApp"
-sec_desktop "Dalfox"         "dalfox -h"                        "XSS scanning and parameter analysis" "WebApp"
-sec_desktop "Katana"         "katana -h"                        "Next-gen web crawler"                "WebApp"
-sec_desktop "Hakrawler"      "hakrawler -h"                     "Simple web crawler"                  "WebApp"
-sec_desktop "HTTPX"          "httpx -h"                         "HTTP toolkit"                        "WebApp"
-sec_desktop "GF"             "gf -h"                            "Grep with predefined patterns"       "WebApp"
-sec_desktop "Mitmproxy"      "mitmproxy -h"                     "Interactive HTTPS proxy"             "WebApp"
-sec_desktop "Mitmweb"        "mitmweb"                          "Mitmproxy web interface"             "WebApp"
-sec_desktop "Anew"           "anew -h"                          "Append new unique lines to file"     "WebApp"
-sec_desktop "Qsreplace"      "qsreplace -h"                     "Replace query string values"         "WebApp"
-sec_desktop "Unfurl"         "unfurl -h"                        "Extract URL components"              "WebApp"
-sec_desktop "Meg"            "meg -h"                           "Fetch many paths for many hosts"     "WebApp"
-sec_desktop "URO"            "uro -h"                           "Deduplicate and clean URL lists"     "WebApp"
-sec_desktop "CRLFuzz"        "crlfuzz -h"                       "CRLF injection scanner"              "WebApp"
-sec_desktop "NoMore403"      "nomore403 -h"                     "403 Forbidden bypass tool"           "WebApp"
-sec_desktop "CORScanner"     "corscanner -h"                    "CORS misconfiguration scanner"       "WebApp"
-sec_desktop "JWT Tool"       "jwt_tool -h"                      "JWT security testing toolkit"        "WebApp"
-
-# Password
-sec_desktop "Hydra"          "hydra -h 2>&1 | head -40"         "Network login brute-forcer"          "Password"
-sec_desktop "John"           "john --help 2>&1 | head -40"      "John the Ripper password cracker"    "Password"
-sec_desktop "Hashcat"        "hashcat -h 2>&1 | head -40"       "GPU password cracker"                "Password"
-sec_desktop "Medusa"         "medusa -h 2>&1 | head -40"        "Parallel login brute-forcer"         "Password"
-sec_desktop "Patator"        "patator -h"                       "Multi-purpose brute-forcer"          "Password"
-sec_desktop "CeWL"           "cewl -h"                          "Custom wordlist generator"           "Password"
-
-# Wireless
-sec_desktop "Aircrack-ng"    "aircrack-ng --help"               "WiFi security auditing suite"        "Wireless"
-sec_desktop "Airodump-ng"    "airodump-ng --help"               "WiFi packet capture"                 "Wireless"
-sec_desktop "Aireplay-ng"    "aireplay-ng --help"               "WiFi injection and replay"           "Wireless"
-sec_desktop "Wifite"         "wifite -h"                        "Automated wireless auditor"          "Wireless"
-sec_desktop "Reaver"         "reaver -h"                        "WPS brute-force attack"              "Wireless"
-sec_desktop "Kismet"         "kismet --help"                    "Wireless network detector/sniffer"   "Wireless"
-sec_desktop "Bettercap"      "bettercap -h"                     "Network attacks and monitoring"      "Wireless"
-sec_desktop "Macchanger"     "macchanger -h"                    "MAC address changer"                 "Wireless"
-
-# Exploitation
-sec_desktop "Metasploit"     "msfconsole"                       "Penetration testing framework"       "Exploitation"
-sec_desktop "CrackMapExec"   "crackmapexec -h"                  "SMB/AD exploitation"                 "Exploitation"
-sec_desktop "Impacket"       "echo 'psexec.py secretsdump.py wmiexec.py smbclient.py'; ls /usr/lib/python3*/dist-packages/impacket/examples/*.py 2>/dev/null | xargs -I{} basename {} .py | sort" \
-                                                                 "Impacket Windows protocol tools"     "Exploitation"
-sec_desktop "Responder"      "responder -h"                     "LLMNR/NBT-NS poisoner"               "Exploitation"
-sec_desktop "Enum4linux-ng"  "enum4linux-ng -h"                 "SMB/NetBIOS enumeration"             "Exploitation"
-sec_desktop "Bloodhound"     "bloodhound-python -h"             "AD attack path mapper (collector)"   "Exploitation"
-sec_desktop "Searchsploit"   "searchsploit -h"                  "Exploit-DB offline search"           "Exploitation"
-sec_desktop "Interactsh"     "interactsh-client -h"             "OOB interaction server client"       "Exploitation"
-sec_desktop "BeEF"           "beef"                             "Browser exploitation framework"      "Exploitation"
-
-# Forensics
-sec_desktop "Binwalk"        "binwalk -h"                       "Firmware analysis and extraction"    "Forensics"
-sec_desktop "Foremost"       "foremost -h"                      "File recovery by header/footer"      "Forensics"
-sec_desktop "Volatility3"    "vol -h"                           "Memory forensics framework"          "Forensics"
-sec_desktop "Ghidra"         "ghidra"                           "NSA reverse engineering suite"       "Forensics"
-sec_desktop "Strings"        "strings --help"                   "Extract printable strings"           "Forensics"
-sec_desktop "Autopsy"        "autopsy"                          "Digital forensics platform"          "Forensics"
-
-# MITM / Capture
-sec_desktop "Ettercap"       "ettercap -h"                      "MITM attack suite"                   "MITM"
-sec_desktop "TCPDump"        "tcpdump -h 2>&1 | head -40"       "Packet capture"                      "MITM"
-sec_desktop "Socat"          "socat -h 2>&1 | head -40"         "Multipurpose relay"                  "MITM"
-sec_desktop "Proxychains"    "proxychains -h 2>&1 | head -30"   "Route tools through proxy chain"     "MITM"
-
-# Secrets & OSINT
-sec_desktop "TruffleHog"     "trufflehog -h"                    "Credential scanner in git repos"     "Secrets"
-sec_desktop "Gitleaks"       "gitleaks -h"                      "Detect secrets in git history"       "Secrets"
-sec_desktop "Subjack"        "subjack -h"                       "Subdomain takeover detection"        "Secrets"
-sec_desktop "Semgrep"        "semgrep --help"                   "SAST scanner for code review"        "Secrets"
-
-# Cloud
-sec_desktop "AWS CLI"        "aws --version && aws help"        "Amazon Web Services CLI"             "Cloud"
-sec_desktop "S3Scanner"      "s3scanner -h"                     "Open S3 bucket scanner"              "Cloud"
-
-# Mobile
-sec_desktop "Apktool"        "apktool -h"                       "APK decompilation and rebuilding"    "Mobile"
-sec_desktop "JADX"           "jadx --help"                      "Java decompiler for Android APKs"    "Mobile"
-sec_desktop "ADB"            "adb --version && adb help"        "Android Debug Bridge"                "Mobile"
-
-# ── Reconnaissance (added) ───────────────────────────────────────────────────
-sec_desktop "SpiderFoot"     "spiderfoot -h"                    "Automated OSINT collection engine"  "Reconnaissance"
-sec_desktop "Sn0int"         "sn0int --help"                    "Semi-automatic OSINT framework"     "Reconnaissance"
-sec_desktop "Fierce"         "fierce -h"                        "DNS reconnaissance scanner"         "Reconnaissance"
-sec_desktop "DNSRecon"       "dnsrecon -h"                      "DNS enumeration and recon"          "Reconnaissance"
-sec_desktop "Netdiscover"    "netdiscover -h 2>&1 | head -30"   "ARP host discovery on the LAN"      "Reconnaissance"
-sec_desktop "Arp-scan"       "arp-scan --help 2>&1 | head -30"  "Layer-2 host discovery"             "Reconnaissance"
-sec_desktop "Maigret"        "maigret --help 2>&1 | head -40"   "Username OSINT across sites"         "Reconnaissance"
-sec_desktop "SNMP-check"     "snmp-check -h 2>&1 | head -20"    "SNMP device enumeration"            "Reconnaissance"
-
-# ── Web Application (added) ──────────────────────────────────────────────────
-sec_desktop "Dirb"           "dirb"                             "Web content scanner"                "WebApp"
-sec_desktop "Wafw00f"        "wafw00f -h"                       "WAF fingerprinting"                 "WebApp"
-sec_desktop "XSSer"          "xsser --help 2>&1 | head -40"     "Automated XSS detection"            "WebApp"
-sec_desktop "JoomScan"       "joomscan --help"                  "Joomla vulnerability scanner"       "WebApp"
-sec_desktop "Skipfish"       "skipfish -h 2>&1 | head -30"      "Active web recon scanner"           "WebApp"
-
-# ── Exploitation / AD (added) ────────────────────────────────────────────────
-sec_desktop "RouterSploit"   "routersploit"                     "Embedded device exploit framework"  "Exploitation"
-sec_desktop "Evil-WinRM"     "evil-winrm -h"                    "WinRM shell for pentesting"         "Exploitation"
-sec_desktop "Kerbrute"       "kerbrute -h"                      "Kerberos pre-auth brute-forcer"     "Exploitation"
-sec_desktop "Certipy"        "certipy -h"                       "AD Certificate Services abuse"      "Exploitation"
-sec_desktop "SMBMap"         "smbmap -h"                        "SMB share enumeration"              "Exploitation"
-sec_desktop "Pwncat"         "pwncat --help 2>&1 | head -30"    "Post-exploitation listener/shell"   "Exploitation"
-
-# ── Wireless (added) ─────────────────────────────────────────────────────────
-sec_desktop "hcxdumptool"    "hcxdumptool -h 2>&1 | head -30"   "WPA/PMKID capture tool"             "Wireless"
-sec_desktop "Pixiewps"       "pixiewps -h"                      "Offline WPS pixie-dust attack"      "Wireless"
-sec_desktop "mdk4"           "mdk4 --help 2>&1 | head -30"      "WiFi stress/attack tool"            "Wireless"
-sec_desktop "Bully"          "bully -h 2>&1 | head -30"         "WPS brute-force (reaver alt)"        "Wireless"
-
-# ── Forensics / RE (added) ───────────────────────────────────────────────────
-sec_desktop "Radare2"        "r2 -h"                            "Reverse-engineering framework"      "Forensics"
-sec_desktop "Steghide"       "steghide --help"                  "Hide/extract data in images/audio"  "Forensics"
-sec_desktop "ExifTool"       "exiftool -h 2>&1 | head -40"      "Read/write file metadata"           "Forensics"
-sec_desktop "Sleuthkit"      "fls -V; echo; mmls -V"            "Disk/filesystem forensics toolkit"  "Forensics"
-sec_desktop "TestDisk"       "testdisk /help"                   "Partition recovery / PhotoRec"      "Forensics"
-sec_desktop "YARA"           "yara --help 2>&1 | head -30"      "Pattern-matching for malware triage" "Forensics"
-
-# ── MITM / Capture (added) ───────────────────────────────────────────────────
-sec_desktop "SSLScan"        "sslscan --help 2>&1 | head -30"   "TLS/SSL cipher scanner"             "MITM"
-sec_desktop "SSLyze"         "sslyze -h"                        "Fast TLS configuration analyzer"    "MITM"
-sec_desktop "testssl.sh"     "testssl.sh --help 2>&1 | head -30" "Deep TLS/SSL server testing"       "MITM"
-sec_desktop "dsniff"         "dsniff -h 2>&1 | head -20"        "Network password sniffer"           "MITM"
-
-if command -v update-desktop-database &>/dev/null; then
-    update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
-fi
-
-log "Security shortcuts created in ~/.local/share/applications"
-log "They will appear under 'Security' in Whisker Menu."
-fi  # end security shortcuts skip block
+# Installed + built earlier by darbs-blackarch-tools.sh (called near the top of
+# this script). Kept out of here so that toolset and its Kali-style menu can be
+# maintained and run independently.
 
 # -----------------------------
 # FINISH
