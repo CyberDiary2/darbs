@@ -48,9 +48,19 @@ chmod +x darbs-xubuntu.sh
 ./darbs-xubuntu.sh
 ```
 
-Run on a fresh Xubuntu install. Log out and back in (or reboot) when it finishes so the Everforest theme and wallpaper take effect. Like the Arch script, already-installed packages and cloned tools are skipped, and a failed batch `apt` install retries each package individually, logging any misses to `~/darbs-failed.log` instead of aborting.
+Run on a fresh Xubuntu install. Log out and back in (or reboot) when it finishes so the Everforest theme and wallpaper take effect. The script does **not** use `set -e`: every install goes through a helper that skips already-installed items and logs any failure to `~/darbs-failed.log` instead of aborting, so one missing package or dead download never kills the run. Re-running is safe and picks up whatever failed last time.
 
-Security tools that aren't packaged for Ubuntu (netexec, theHarvester, recon-ng, enum4linux-ng, commix, massdns, the ProjectDiscovery/tomnomnom Go tools, Metasploit) are installed from source into `~/tools` and `~/go/bin`, with launcher shims in `~/.local/bin`. Kismet is installed from its upstream apt repo, matched to the detected Ubuntu release codename.
+It installs a large pentest / bug-bounty toolset from every channel that works on Ubuntu:
+
+- **apt (universe):** ~100 packages — nmap, masscan, netdiscover, arp-scan, nbtscan, bettercap, ettercap, proxychains4, tor, dnsrecon/dnsenum/fierce, nikto, whatweb, wapiti, skipfish, gobuster, ffuf, wfuzz, sqlmap, wireshark, hydra, medusa, patator, ncrack, john, hashcat, crunch, cewl, seclists, wordlists, aircrack-ng, reaver, wifite, kismet, hcxtools, radare2, gdb, checksec, apktool, binwalk, foremost, sleuthkit, exiftool, steghide, impacket, smbclient, smbmap, enum4linux, snmp, mitmproxy, and more.
+- **pipx:** dirsearch, wafw00f, sslyze, arjun, dnsgen, droopescan, ghauri, xsrfprobe, smbmap, bloodhound-python, certipy, ldapdomaindump, mitm6, pwntools, ropper, volatility3, sherlock, holehe, dnstwist, sublist3r, uro, name-that-hash, paramspider, netexec, theHarvester.
+- **go:** the full ProjectDiscovery suite (subfinder, httpx, dnsx, naabu, katana, nuclei, tlsx, cdncheck, asnmap, mapcidr, uncover, shuffledns, chaos, interactsh, notify), plus gau, waybackurls, hakrawler, gospider, assetfinder, amass, puredns, dalfox, kxss, crlfuzz, subjack, subzy, gitleaks, trufflehog, gowitness, smap, and the tomnomnom pipeline tools (gf, anew, unfurl, qsreplace, meg).
+- **cargo:** rustscan, feroxbuster.
+- **gem:** wpscan, evil-winrm.
+- **GitHub releases:** kerbrute, findomain, pspy64, linpeas/winpeas.
+- **source clones** into `~/tools` (with launcher shims in `~/.local/bin`): recon-ng, enum4linux-ng, commix, XSStrike, jwt_tool, massdns, SecLists, PayloadsAllTheThings, Responder, SET, CMSeeK. Metasploit via its official installer.
+
+Kismet is installed from its upstream apt repo **only if that repo has a build for your Ubuntu release codename** (checked with a request before the repo is added); otherwise it falls back to Ubuntu's own `kismet` package. CLI tools end up on `PATH` — open a new shell or `source ~/.bashrc` afterwards.
 
 ### Xubuntu + Kali tools
 
