@@ -258,7 +258,7 @@ apt_install \
     nikto whatweb wapiti skipfish dirb gobuster ffuf wfuzz sqlmap \
     wireshark hydra medusa patator ncrack john john-data hashcat \
     crunch cewl wordlists cupp seclists \
-    aircrack-ng reaver wifite kismet mdk3 pixiewps bully \
+    aircrack-ng reaver wifite mdk3 pixiewps bully \
     hcxtools hcxdumptool macchanger \
     binwalk foremost scalpel sleuthkit exiftool steghide outguess \
     fcrackzip pdfcrack bruteforce-salted-openssl \
@@ -427,39 +427,45 @@ fi
 # -----------------------------
 # KISMET (upstream repo if supported, else Ubuntu universe)  [resilient]
 # -----------------------------
+# Kismet is no longer in the Ubuntu archive on recent releases, so install it
+# from kismet's upstream apt repo. If that repo has no build for the running
+# codename (e.g. a non-LTS release), fall back to the nearest supported LTS.
 log "Installing kismet..."
 if command -v kismet &>/dev/null; then
     log "Skipping kismet (already installed)"
 else
-    CODENAME="$(. /etc/os-release 2>/dev/null && echo "$UBUNTU_CODENAME")"
-    [ -z "$CODENAME" ] && CODENAME="$(lsb_release -cs 2>/dev/null)"
-    KISMET_OK=0
-    if [ -n "$CODENAME" ] && \
-       curl -fsI "https://www.kismetwireless.net/repos/apt/release/$CODENAME/dists/$CODENAME/InRelease" >/dev/null 2>&1; then
-        log "Kismet upstream repo supports '$CODENAME', adding it..."
+    DET="$(. /etc/os-release 2>/dev/null && echo "$UBUNTU_CODENAME")"
+    [ -z "$DET" ] && DET="$(lsb_release -cs 2>/dev/null)"
+    # drop any stale list from a previous run before deciding
+    sudo rm -f /etc/apt/sources.list.d/kismet.list
+    KCODE=""
+    for c in "$DET" noble jammy focal; do
+        [ -z "$c" ] && continue
+        if curl -fsI "https://www.kismetwireless.net/repos/apt/release/$c/dists/$c/InRelease" >/dev/null 2>&1; then
+            KCODE="$c"; break
+        fi
+    done
+    if [ -n "$KCODE" ]; then
+        [ "$KCODE" != "$DET" ] && warn "no kismet build for '$DET'; using nearest supported LTS '$KCODE'"
+        log "Adding kismet upstream repo ($KCODE)..."
         wget -qO - https://www.kismetwireless.net/repos/kismet-release.gpg.key \
             | sudo gpg --dearmor -o /usr/share/keyrings/kismet-archive-keyring.gpg 2>/dev/null
-        echo "deb [signed-by=/usr/share/keyrings/kismet-archive-keyring.gpg] https://www.kismetwireless.net/repos/apt/release/$CODENAME $CODENAME main" \
+        echo "deb [signed-by=/usr/share/keyrings/kismet-archive-keyring.gpg] https://www.kismetwireless.net/repos/apt/release/$KCODE $KCODE main" \
             | sudo tee /etc/apt/sources.list.d/kismet.list > /dev/null
         if sudo apt-get update -qq 2>/dev/null; then
-            KISMET_OK=1
+            apt_install kismet
         else
-            warn "kismet repo update failed; removing it and falling back to Ubuntu's package"
+            warn "kismet repo update failed; removing it"
             sudo rm -f /etc/apt/sources.list.d/kismet.list
             sudo apt-get update -qq 2>/dev/null || true
+            echo "skip: kismet (upstream repo update failed)" >> "$FAILLOG"
         fi
     else
-        warn "Kismet upstream repo has no build for '$CODENAME'; using Ubuntu's kismet package"
-        # clean any stale kismet.list left by an earlier run so it stops
-        # breaking every future 'apt update'
-        if [ -f /etc/apt/sources.list.d/kismet.list ]; then
-            warn "removing stale /etc/apt/sources.list.d/kismet.list"
-            sudo rm -f /etc/apt/sources.list.d/kismet.list
-            sudo apt-get update -qq 2>/dev/null || true
-        fi
+        warn "No kismet build found for your release, and it's not in the Ubuntu archive."
+        warn "Skipping. To build from source see:"
+        warn "  https://www.kismetwireless.net/docs/readme/installing/linux/"
+        echo "skip: kismet (no repo/package for this release)" >> "$FAILLOG"
     fi
-    apt_install kismet
-    [ "$KISMET_OK" = 1 ] && log "kismet installed from upstream repo"
 fi
 
 # -----------------------------
