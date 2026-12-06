@@ -37,6 +37,21 @@ Already-installed packages and tools are detected and skipped, so re-running the
 
 If the batch pacman or yay install fails (one missing package in the group), the script automatically retries each package individually and logs the ones that couldn't be installed instead of aborting.
 
+### Xubuntu variant
+
+`darbs-xubuntu.sh` is the Xubuntu (Ubuntu + XFCE) variant. It uses `apt` for packages and `xfconf-query` for theming, and clones the dotfiles repo automatically if it isn't already present.
+
+```bash
+git clone https://github.com/CyberDiary2/darbs.git
+cd darbs
+chmod +x darbs-xubuntu.sh
+./darbs-xubuntu.sh
+```
+
+Run on a fresh Xubuntu install. Log out and back in (or reboot) when it finishes so the Everforest theme and wallpaper take effect. Like the Arch script, already-installed packages and cloned tools are skipped, and a failed batch `apt` install retries each package individually, logging any misses to `~/darbs-failed.log` instead of aborting.
+
+Security tools that aren't packaged for Ubuntu (netexec, theHarvester, recon-ng, enum4linux-ng, commix, massdns, the ProjectDiscovery/tomnomnom Go tools, Metasploit) are installed from source into `~/tools` and `~/go/bin`, with launcher shims in `~/.local/bin`. Kismet is installed from its upstream apt repo, matched to the detected Ubuntu release codename.
+
 ### Artix variant
 
 `darbs-artix.sh` is the systemd-free variant. It auto-detects whether the host runs openrc, runit, s6, or dinit and installs the matching init-specific packages (`networkmanager-$INIT`, `lightdm-$INIT`, `bluez-$INIT`, `cups-$INIT`, `tlp-$INIT`, `docker-$INIT`) and enables services through the matching tool (`rc-update`, `sv`, `s6-rc`, `dinitctl`).
