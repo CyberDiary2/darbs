@@ -450,6 +450,13 @@ else
         fi
     else
         warn "Kismet upstream repo has no build for '$CODENAME'; using Ubuntu's kismet package"
+        # clean any stale kismet.list left by an earlier run so it stops
+        # breaking every future 'apt update'
+        if [ -f /etc/apt/sources.list.d/kismet.list ]; then
+            warn "removing stale /etc/apt/sources.list.d/kismet.list"
+            sudo rm -f /etc/apt/sources.list.d/kismet.list
+            sudo apt-get update -qq 2>/dev/null || true
+        fi
     fi
     apt_install kismet
     [ "$KISMET_OK" = 1 ] && log "kismet installed from upstream repo"
