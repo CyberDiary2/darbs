@@ -52,6 +52,21 @@ Run on a fresh Xubuntu install. Log out and back in (or reboot) when it finishes
 
 Security tools that aren't packaged for Ubuntu (netexec, theHarvester, recon-ng, enum4linux-ng, commix, massdns, the ProjectDiscovery/tomnomnom Go tools, Metasploit) are installed from source into `~/tools` and `~/go/bin`, with launcher shims in `~/.local/bin`. Kismet is installed from its upstream apt repo, matched to the detected Ubuntu release codename.
 
+### Xubuntu + Kali tools
+
+`darbs-xubuntu-kali.sh` adds the Kali rolling repository to a Xubuntu/Ubuntu system and installs a large Kali tool metapackage — the closest apt equivalent to "most of BlackArch", since BlackArch is Arch-only and can't run on Ubuntu.
+
+```bash
+chmod +x darbs-xubuntu-kali.sh
+./darbs-xubuntu-kali.sh
+```
+
+**This is risky.** Mixing Kali (Debian-testing based) packages into Ubuntu can break the system if a tool pulls in newer core libraries as dependencies. The script uses APT pinning (priority 50) so Ubuntu stays the base system and Kali is only used for tools, and it makes you type `I UNDERSTAND` before touching apt — but it is still only safe to run on a VM snapshot or a box you can reinstall.
+
+- Default metapackage is `kali-linux-large`. Override with `KALI_METAPACKAGE=kali-linux-default ./darbs-xubuntu-kali.sh` (smaller, ~600 tools) or `kali-linux-everything` (enormous).
+- `FORCE=1` skips the confirmation prompt and runs apt non-interactively.
+- To undo: `sudo rm /etc/apt/sources.list.d/kali.list /etc/apt/preferences.d/kali-pin && sudo apt update` (keeps already-installed tools, stops Kali affecting future upgrades).
+
 ### Artix variant
 
 `darbs-artix.sh` is the systemd-free variant. It auto-detects whether the host runs openrc, runit, s6, or dinit and installs the matching init-specific packages (`networkmanager-$INIT`, `lightdm-$INIT`, `bluez-$INIT`, `cups-$INIT`, `tlp-$INIT`, `docker-$INIT`) and enables services through the matching tool (`rc-update`, `sv`, `s6-rc`, `dinitctl`).
