@@ -77,6 +77,37 @@ chmod +x darbs-xubuntu-kali.sh
 - `FORCE=1` skips the confirmation prompt and runs apt non-interactively.
 - To undo: `sudo rm /etc/apt/sources.list.d/kali.list /etc/apt/preferences.d/kali-pin && sudo apt update` (keeps already-installed tools, stops Kali affecting future upgrades).
 
+### BlackArch variant
+
+`darbs-blackarch.sh` is the BlackArch-native variant. BlackArch *is* Arch with an extra repo, so instead of hand-maintaining a giant package list this script rices the system (XFCE + Everforest + productivity) and then installs tools by **BlackArch group**, which is the whole point of running BlackArch.
+
+```bash
+chmod +x darbs-blackarch.sh
+./darbs-blackarch.sh
+```
+
+Run on a fresh BlackArch install (if you run it on vanilla Arch it will bootstrap the BlackArch repo with `strap.sh` first). It does **not** use `set -e`: every install goes through a helper that skips already-installed items and logs failures instead of aborting, and a group that fails as a batch is retried package-by-package so one bad tool never kills the group.
+
+Which tool groups get installed is controlled by `BA_GROUPS`:
+
+```bash
+# default: a large curated working set (webapp, scanner, recon, fuzzer, crypto,
+# cracker, wireless, exploitation, forensic, reversing, sniffer, dos, mobile,
+# social, networking, proxy, automation)
+./darbs-blackarch.sh
+
+# install EVERYTHING in BlackArch (tens of GB, very long):
+BA_GROUPS=blackarch ./darbs-blackarch.sh
+
+# just a couple of groups:
+BA_GROUPS="blackarch-webapp blackarch-scanner" ./darbs-blackarch.sh
+
+# rice only, no tool groups:
+BA_GROUPS="" ./darbs-blackarch.sh
+```
+
+On top of the groups it also installs a curated set of named favourites (nmap, burpsuite, metasploit, bloodhound, impacket, radare2, ghidra, the ProjectDiscovery + tomnomnom Go suites, etc.), yay + a few AUR packages, and the full Everforest theme / wallpaper / lightdm greeter setup. CLI tools land on `PATH` — open a new shell or `source ~/.bashrc` afterwards.
+
 ### Artix variant
 
 `darbs-artix.sh` is the systemd-free variant. It auto-detects whether the host runs openrc, runit, s6, or dinit and installs the matching init-specific packages (`networkmanager-$INIT`, `lightdm-$INIT`, `bluez-$INIT`, `cups-$INIT`, `tlp-$INIT`, `docker-$INIT`) and enables services through the matching tool (`rc-update`, `sv`, `s6-rc`, `dinitctl`).
